@@ -113,7 +113,7 @@ export class SlovkoComponent implements OnInit {
     this.words = [];
     this.isDataLoaded = false;
 
-    if(this.numSubmittedTries < NUM_TRIES - 1) {
+    if (this.numSubmittedTries < NUM_TRIES) {
       this.numSubmittedTries++;
     }
     console.log(this.numSubmittedTries );
