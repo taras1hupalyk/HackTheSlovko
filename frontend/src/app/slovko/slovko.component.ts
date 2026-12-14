@@ -149,11 +149,28 @@ export class SlovkoComponent implements OnInit {
   }
 
   printChosenWord(chosenWord: WordInterface) {
-    console.log('chosen word is ' + chosenWord);
-    for(let i = 0; i < chosenWord.word.length; i++){
-      console.log(chosenWord.word[i])
-      this.setLetter(chosenWord.word[i]);
+    const greens = this.greenLettersFromSubmittedTries();
+    for (const char of chosenWord.word) {
+      this.setLetter(char);
+      const tryIndex = Math.floor(this.currentLetterIndex / WORD_LENGTH);
+      const letterIndex = this.currentLetterIndex % WORD_LENGTH;
+      const cell = this.tries[tryIndex]?.letters[letterIndex];
+      if (cell && greens[letterIndex] === char.toLowerCase()) {
+        cell.state = LetterState.FULL_MATCH;
+      }
       this.currentLetterIndex++;
     }
+  }
+
+  private greenLettersFromSubmittedTries(): Array<string | undefined> {
+    const greens: Array<string | undefined> = new Array(WORD_LENGTH);
+    for (let i = 0; i < this.numSubmittedTries; i++) {
+      this.tries[i].letters.forEach((letter, index) => {
+        if (letter.state === LetterState.FULL_MATCH && letter.text) {
+          greens[index] = letter.text.toLowerCase();
+        }
+      });
+    }
+    return greens;
   }
 }
