@@ -7,7 +7,14 @@
 
 
   <div class="some">
-    <div class="wordlist" style="border-color: black; border-width: 1px;">
+    <div class="wordlist">
+      <input class="word-search"
+             type="text"
+             placeholder="пошук"
+             [value]="searchText"
+             (input)="onSearchInput($event)"
+             (focus)="onSearchFocus()"
+             (blur)="onSearchBlur()">
       <app-wordlist *ngIf="isDataLoaded; else loading_spinner" [words]="words"  (chosen)="printChosenWord($event)"  ></app-wordlist>
     </div>
     <ng-template #loading_spinner>

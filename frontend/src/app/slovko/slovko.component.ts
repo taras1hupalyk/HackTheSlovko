@@ -47,6 +47,10 @@ export class SlovkoComponent implements OnInit {
   baseUrl = environment.baseUrl;
   isDataLoaded :boolean = false;
   words : WordInterface[] = []
+  searchText = '';
+  private searchFocused = false;
+  private clearSearchTimer: number | undefined;
+  private candidates: WordInterface[] = [];
   readonly tries: Try[] =[];
 
   private currentLetterIndex = 0;
@@ -74,7 +78,8 @@ export class SlovkoComponent implements OnInit {
     this.http.get<WordInterface[]>(`${this.baseUrl}/words`)
       .subscribe((data : WordInterface[]) => {
         console.log('res', data)
-        this.words = data
+        this.candidates = data
+        this.showCandidates();
         this.isDataLoaded =true;
       });
 
@@ -83,6 +88,9 @@ export class SlovkoComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   handleKeyboardEvent(event : KeyboardEvent){
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
     this.handleClickKey(event.key);
   }
 
@@ -92,14 +100,12 @@ export class SlovkoComponent implements OnInit {
       if (this.currentLetterIndex < (this.numSubmittedTries + 1) * WORD_LENGTH){
         this.setLetter(key);
         this.currentLetterIndex++;
-        console.log(this.currentLetterIndex);
       }
     }
     else if(key === 'Backspace'){
       if (this.currentLetterIndex > (this.numSubmittedTries * WORD_LENGTH) ){
         this.currentLetterIndex--;
         this.setLetter('');
-
       }
     }
   }
@@ -123,7 +129,8 @@ export class SlovkoComponent implements OnInit {
     }
 
      this.slovkoService.SendFilter(requestBody).subscribe((response) =>{
-       this.words = response;
+       this.candidates = response;
+       this.showCandidates();
       this.isDataLoaded = true;
      });
 
@@ -149,17 +156,57 @@ export class SlovkoComponent implements OnInit {
   }
 
   printChosenWord(chosenWord: WordInterface) {
-    const greens = this.greenLettersFromSubmittedTries();
-    for (const char of chosenWord.word) {
-      this.setLetter(char);
-      const tryIndex = Math.floor(this.currentLetterIndex / WORD_LENGTH);
-      const letterIndex = this.currentLetterIndex % WORD_LENGTH;
-      const cell = this.tries[tryIndex]?.letters[letterIndex];
-      if (cell && greens[letterIndex] === char.toLowerCase()) {
-        cell.state = LetterState.FULL_MATCH;
-      }
-      this.currentLetterIndex++;
+    if (this.numSubmittedTries >= NUM_TRIES) {
+      this.clearSearch();
+      return;
     }
+
+    const greens = this.greenLettersFromSubmittedTries();
+    const row = this.tries[this.numSubmittedTries];
+    const word = chosenWord.word.toLowerCase();
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      const char = word[i] ?? '';
+      row.letters[i].text = char;
+      row.letters[i].state = char && greens[i] === char
+        ? LetterState.FULL_MATCH
+        : LetterState.PENDING;
+    }
+    this.currentLetterIndex = this.numSubmittedTries * WORD_LENGTH + Math.min(word.length, WORD_LENGTH);
+    this.clearSearch();
+  }
+
+  onSearchInput(event: Event) {
+    this.searchText = (event.target as HTMLInputElement).value;
+    this.showCandidates();
+  }
+
+  onSearchFocus() {
+    window.clearTimeout(this.clearSearchTimer);
+    this.searchFocused = true;
+    this.showCandidates();
+  }
+
+  onSearchBlur() {
+    this.searchFocused = false;
+    this.clearSearchTimer = window.setTimeout(() => this.clearSearch());
+  }
+
+  private clearSearch(): void {
+    window.clearTimeout(this.clearSearchTimer);
+    this.searchFocused = false;
+    this.searchText = '';
+    this.words = this.candidates;
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && active.classList.contains('word-search')) {
+      active.blur();
+    }
+  }
+
+  private showCandidates(): void {
+    const query = this.searchFocused ? this.searchText.trim().toLowerCase() : '';
+    this.words = query
+      ? this.candidates.filter(item => item.word.toLowerCase().startsWith(query))
+      : this.candidates;
   }
 
   private greenLettersFromSubmittedTries(): Array<string | undefined> {
