@@ -21,7 +21,6 @@ export class SlovkoService {
   getFiveLettersWords(){
     this.http.get<WordInterface[]>("${this.baseUrl}/words/five-letters")
       .subscribe((data : WordInterface[]) => {
-        console.log('res', data)
       this.data = data});
 
 

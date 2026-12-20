@@ -1,10 +1,9 @@
-name: Deploy on arch 
+name: Deploy on arch
 
 on:
   push:
     branches:
       - develop
-
 
 jobs:
   build-and-publish:
@@ -17,8 +16,14 @@ jobs:
           submodules: 'true'
         continue-on-error: false
 
+      - name: Test API
+        run: docker build --target test -t slvk_backend_test ./Slovko.NL.Api
+        continue-on-error: false
+
       - name: set frontend port
-        run: echo FRONTEND_PORT=${{ vars.FRONTEND_PORT }} > .env
+        run: |
+          test -n "${{ vars.FRONTEND_PORT }}"
+          echo "FRONTEND_PORT=${{ vars.FRONTEND_PORT }}" > .env
         continue-on-error: false
 
       - name: Start application-specific services using Docker Compose

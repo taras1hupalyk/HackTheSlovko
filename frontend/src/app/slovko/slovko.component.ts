@@ -14,7 +14,6 @@ const LETTERS = (() => {
   for (let a = 0; a< chars.length; a++){
     ret[chars[a]] = true;
   }
-  console.log(ret);
   return ret;
 })();
 
@@ -77,13 +76,10 @@ export class SlovkoComponent implements OnInit {
   ngOnInit(): void {
     this.http.get<WordInterface[]>(`${this.baseUrl}/words`)
       .subscribe((data : WordInterface[]) => {
-        console.log('res', data)
         this.candidates = data
         this.showCandidates();
         this.isDataLoaded =true;
       });
-
-    console.log('in on init' , this.words);
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -122,7 +118,6 @@ export class SlovkoComponent implements OnInit {
     if (this.numSubmittedTries < NUM_TRIES) {
       this.numSubmittedTries++;
     }
-    console.log(this.numSubmittedTries );
     let requestBody: Try[] = []
     for(let i = 0; i < this.numSubmittedTries; i++){
       requestBody.push(this.tries[i]);
@@ -137,7 +132,6 @@ export class SlovkoComponent implements OnInit {
   }
 
   onLetterClick(event : any) {
-      console.log(event.target.id);
       let chosenNumTry = event.target.id[0];
       let chosenNumLetter = event.target.id[1];
 
@@ -151,8 +145,6 @@ export class SlovkoComponent implements OnInit {
     }
 
     this.tries[chosenNumTry].letters[chosenNumLetter].state = changeLetterState(this.tries[chosenNumTry].letters[chosenNumLetter].state);
-    console.log(this.tries[chosenNumTry].letters[chosenNumLetter].state)
-    console.log(this.tries)
   }
 
   printChosenWord(chosenWord: WordInterface) {
